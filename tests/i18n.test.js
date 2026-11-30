@@ -57,3 +57,11 @@ test('every t(key) used by the screens exists in both languages', () => {
   }
   assert.deepEqual([...missing], []);
 });
+
+test('no string key is written twice (the second would silently replace the first)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../shared/i18n.js', import.meta.url), 'utf8');
+  const keys = [...source.matchAll(/^\s{2}(\w+): \[/gm)].map(m => m[1]);
+  const twice = keys.filter((k, i) => keys.indexOf(k) !== i);
+  assert.deepEqual(twice, []);
+});

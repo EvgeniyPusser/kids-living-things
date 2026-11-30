@@ -36,7 +36,7 @@ export const strings = {
   siteName: ['ממציאי העתיד', 'Future Inventors'],
   tagline: ['ממציאים בתים, מכוניות, מטוסים וספינות שמתנהגים כמו יצורים חיים', 'Invent houses, cars, planes and ships that behave like living things'],
   switchLanguage: ['English', 'עברית'],
-  signIn: ['כניסה', 'Sign in'],
+  signInTitle: ['כניסה', 'Sign in'],
   signOut: ['יציאה', 'Sign out'],
   rules: ['כללים', 'Rules'],
   verify: ['בדיקת תעודה', 'Check a certificate'],
@@ -184,7 +184,7 @@ export const strings = {
   // Admin
   adminLogin: ['כניסת מנהל', 'Admin sign-in'],
   signedInAs: ['כרגע מחובר/ת:', 'Currently signed in:'],
-  signOutFirst: ['כדי להיכנס בשם אחר, קודם צאו.', 'To sign in as someone else, sign out first.'],
+  signInReplaces: ['אפשר פשוט להיכנס כאן בשם אחר, והחשבון הקודם ייצא.', 'You can simply sign in here as someone else; that account will be signed out.'],
   approve: ['אישור', 'Approve'],
   pendingTeachers: ['מורים שממתינים לאישור', 'Teachers waiting for approval'],
   nothingWaiting: ['אין כרגע', 'Nothing right now'],

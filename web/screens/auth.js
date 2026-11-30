@@ -1,11 +1,10 @@
 // Student sign-in (join with a code the first time, then class name + nickname + password)
 // and the teacher sign-in / sign-up forms used by teacher.js.
-import { esc, password, wirePasswords, onSubmit, errorBox, notice } from '../ui.js';
+import { esc, password, wirePasswords, onSubmit, errorBox, otherUser } from '../ui.js';
 
 export function render({ t, user }) {
   if (user?.role === 'student') { location.hash = '#/mine'; return ''; }
-  if (user) return '<h1>' + esc(t('studentTitle')) + '</h1>' + notice(t('signedInAs') + ' ' + (user.nickname || user.name) + '. ' + t('signOutFirst')) + '<div class="actions"><button class="button" data-logout>' + esc(t('signOut')) + '</button></div>';
-  return '<h1>' + esc(t('studentTitle')) + '</h1><div class="two">' +
+  return '<h1>' + esc(t('studentTitle')) + '</h1>' + otherUser(user, t) + '<div class="two">' +
     '<form class="card stack" id="join"><h2>' + esc(t('firstTime')) + '</h2>' +
     '<label>' + esc(t('joinCode')) + '<span class="hint">' + esc(t('joinCodeHint')) + '</span>' +
     '<input type="text" name="joinCode" required maxlength="6" autocomplete="off" autocapitalize="characters" dir="ltr" class="mono"></label>' +
@@ -26,13 +25,18 @@ export function mount(root, ctx) {
   if (!root.querySelector('#join')) return;
   wirePasswords(root);
   const done = async () => { await ctx.signedIn(); ctx.go('#/mine'); };
-  onSubmit(root.querySelector('#join'), ctx.t, async values => { await ctx.backend.studentJoin(values); await done(); });
-  onSubmit(root.querySelector('#login'), ctx.t, async values => { await ctx.backend.studentLogin(values); await done(); });
+  onSubmit(root.querySelector('#join'), ctx.t, async values => { await signOutOther(ctx); await ctx.backend.studentJoin(values); await done(); });
+  onSubmit(root.querySelector('#login'), ctx.t, async values => { await signOutOther(ctx); await ctx.backend.studentLogin(values); await done(); });
 }
 
-export function teacherForms(t) {
-  return '<h1>' + esc(t('teacherTitle')) + '</h1><p>' + esc(t('teacherIntro')) + '</p><div class="two">' +
-    '<form class="card stack" id="tlogin"><h2>' + esc(t('signIn')) + '</h2>' +
+// Signing in as someone new first ends the old session, so it does not linger on the server.
+export async function signOutOther(ctx) {
+  if (ctx.user) try { await ctx.backend.logout(); } catch { /* the new sign-in replaces the cookie anyway */ }
+}
+
+export function teacherForms(t, user) {
+  return '<h1>' + esc(t('teacherTitle')) + '</h1>' + otherUser(user, t) + '<p>' + esc(t('teacherIntro')) + '</p><div class="two">' +
+    '<form class="card stack" id="tlogin"><h2>' + esc(t('signInTitle')) + '</h2>' +
     '<label>' + esc(t('email')) + '<input type="email" name="email" required autocomplete="username" dir="ltr"></label>' +
     password('password', t('password'), t) + errorBox +
     '<button class="button" type="submit">' + esc(t('enter')) + '</button></form>' +
@@ -46,6 +50,6 @@ export function teacherForms(t) {
 export function mountTeacherForms(root, ctx) {
   wirePasswords(root);
   const done = async () => { await ctx.signedIn(); ctx.refresh(); };
-  onSubmit(root.querySelector('#tlogin'), ctx.t, async values => { await ctx.backend.teacherLogin(values); await done(); });
-  onSubmit(root.querySelector('#tregister'), ctx.t, async values => { await ctx.backend.teacherRegister(values); await done(); });
+  onSubmit(root.querySelector('#tlogin'), ctx.t, async values => { await signOutOther(ctx); await ctx.backend.teacherLogin(values); await done(); });
+  onSubmit(root.querySelector('#tregister'), ctx.t, async values => { await signOutOther(ctx); await ctx.backend.teacherRegister(values); await done(); });
 }

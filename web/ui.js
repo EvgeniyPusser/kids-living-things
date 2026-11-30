@@ -5,6 +5,9 @@ export const esc = value => String(value ?? '').replace(/[&<>"']/g, c => entitie
 // Text typed by people may mix Hebrew and English: let the browser pick its direction.
 export const userText = (value, tag = 'span') => '<' + tag + ' dir="auto">' + esc(value) + '</' + tag + '>';
 
+// Someone else is still signed in on this computer: say so above the sign-in form; signing in replaces them.
+export const otherUser = (user, t) => user ? notice(t('signedInAs') + ' ' + (user.nickname || user.name) + '. ' + t('signInReplaces')) : '';
+
 export const formData = form => Object.fromEntries(new FormData(form).entries());
 
 export function date(iso, lang) {

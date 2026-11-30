@@ -1,13 +1,14 @@
 // Admin room (Zhenya): approve teachers, handle complaints, download the research export.
-import { esc, userText, date, notice, errorText, password, wirePasswords, onSubmit, errorBox } from '../ui.js';
+import { esc, userText, date, notice, errorText, password, wirePasswords, onSubmit, errorBox, otherUser } from '../ui.js';
+import { signOutOther } from './auth.js';
 
 export async function render({ t, user, backend, lang }) {
-  if (!user) {
-    return '<h1>' + esc(t('adminLogin')) + '</h1><form class="card stack" id="alogin">' +
+  // Anyone else signed in (a child, a teacher) gets the admin form too, with a note that it replaces them.
+  if (user?.role !== 'admin') {
+    return '<h1>' + esc(t('adminLogin')) + '</h1>' + otherUser(user, t) + '<form class="card stack" id="alogin">' +
       '<label>' + esc(t('email')) + '<input type="email" name="email" required autocomplete="username" dir="ltr"></label>' +
       password('password', t('password'), t) + errorBox + '<button class="button" type="submit">' + esc(t('enter')) + '</button></form>';
   }
-  if (user.role !== 'admin') return '<h1>' + esc(t('adminLogin')) + '</h1>' + notice(t('signedInAs') + ' ' + (user.nickname || user.name) + '. ' + t('signOutFirst')) + '<div class="actions"><button class="button" data-logout>' + esc(t('signOut')) + '</button></div>';
   const [teachers, reports] = await Promise.all([backend.adminTeachers('pending'), backend.adminReports()]);
   const teacherRows = teachers.map(x => '<tr><td>' + userText(x.name) + '</td><td class="mono">' + esc(x.email) + '</td><td>' + userText(x.school) +
     '</td><td>' + userText(x.city) + '</td><td>' + esc(date(x.created, lang)) + '</td><td><button class="button" data-approve="' + esc(x.id) + '">' + esc(t('approve')) + '</button></td></tr>').join('');
@@ -31,7 +32,7 @@ export function mount(root, ctx) {
   const login = root.querySelector('#alogin');
   if (login) {
     wirePasswords(root);
-    onSubmit(login, t, async values => { await backend.teacherLogin(values); await ctx.signedIn(); refresh(); });
+    onSubmit(login, t, async values => { await signOutOther(ctx); await backend.teacherLogin(values); await ctx.signedIn(); refresh(); });
     return;
   }
   root.addEventListener('click', async event => {
