@@ -127,6 +127,16 @@ document.addEventListener('click', async event => {
 });
 window.addEventListener('hashchange', () => { navigated = true; render(); document.querySelector('#main').focus({ preventScroll: true }); window.scrollTo(0, 0); });
 
+// The real address of the site on this computer. Opened elsewhere (PyCharm's preview, a file), nothing can sign in.
+const home = 'http://localhost:4300';
+
 setLanguage(state.lang);
-try { state.user = (await backend.session()).user; await countUnread(); } catch { state.user = null; }
+try { state.user = (await backend.session()).user; await countUnread(); } catch (error) {
+  state.user = null;
+  if (error.message === 'noServer' && location.origin !== home) {
+    // Our server is running: just go there. Not running: say so instead of failing at every sign-in.
+    try { await fetch(home + '/api/session', { mode: 'no-cors' }); location.replace(home + '/' + location.hash); } catch { /* shown below */ }
+  }
+  if (error.message === 'noServer') state.flash = { text: t('noServer'), kind: 'error' };
+}
 render();

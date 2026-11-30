@@ -6,6 +6,8 @@ async function call(method, path, body, headers = {}) {
   else if (body !== undefined) { init.body = JSON.stringify(body); init.headers['Content-Type'] = 'application/json'; }
   let res;
   try { res = await fetch('/api' + path, init); } catch { throw new Error('offline'); }
+  // Our server always answers JSON. Anything else means the page was opened without it (PyCharm preview, a file).
+  if (!(res.headers.get('Content-Type') || '').includes('application/json')) throw new Error('noServer');
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new Error(data?.error || 'error');
   return data;

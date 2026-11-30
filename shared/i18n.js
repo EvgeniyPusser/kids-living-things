@@ -37,6 +37,7 @@ export const strings = {
   tagline: ['ממציאים בתים, מכוניות, מטוסים וספינות שמתנהגים כמו יצורים חיים', 'Invent houses, cars, planes and ships that behave like living things'],
   switchLanguage: ['English', 'עברית'],
   signInTitle: ['כניסה', 'Sign in'],
+  noServer: ['האתר לא מחובר לשרת שלו, ולכן אי אפשר להיכנס. הפעילו npm start ופתחו http://localhost:4300', 'The site is not connected to its server, so nobody can sign in. Run npm start and open http://localhost:4300'],
   signOut: ['יציאה', 'Sign out'],
   rules: ['כללים', 'Rules'],
   verify: ['בדיקת תעודה', 'Check a certificate'],

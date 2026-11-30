@@ -53,7 +53,7 @@ footer a { color: var(--muted); }
 .button.link { background: none; color: var(--teal); padding-inline: 4px; text-decoration: underline; }
 .button[disabled] { opacity: .5; cursor: default; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-block: 16px; }
-form.stack, .stack { display: grid; gap: 14px; max-inline-size: 520px; }
+form.stack, .stack { display: grid; gap: 14px; max-inline-size: 520px; align-content: start; }
 label { display: grid; gap: 4px; font-weight: 600; }
 label .hint { font-weight: 400; color: var(--muted); font-size: .9rem; }
 input[type=text], input[type=email], input[type=password], input[type=search], select, textarea {
