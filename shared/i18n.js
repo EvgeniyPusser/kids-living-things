@@ -159,6 +159,7 @@ export const strings = {
   saved: ['נשמר', 'Saved'],
   deleteAccount: ['מחיקת החשבון', 'Delete account'],
   // Admin
+  adminLogin: ['כניסת מנהל', 'Admin sign-in'],
   approve: ['אישור', 'Approve'],
   pendingTeachers: ['מורים שממתינים לאישור', 'Teachers waiting for approval'],
   nothingWaiting: ['אין כרגע', 'Nothing right now'],

@@ -1,8 +1,13 @@
 // Admin room (Zhenya): approve teachers, handle complaints, download the research export.
-import { esc, userText, date, notice, errorText } from '../ui.js';
+import { esc, userText, date, notice, errorText, password, wirePasswords, onSubmit, errorBox } from '../ui.js';
 
 export async function render({ t, user, backend, lang }) {
-  if (user?.role !== 'admin') return notice(t('forbidden'), 'error');
+  if (!user) {
+    return '<h1>' + esc(t('adminLogin')) + '</h1><form class="card stack" id="alogin">' +
+      '<label>' + esc(t('email')) + '<input type="email" name="email" required autocomplete="username" dir="ltr"></label>' +
+      password('password', t('password'), t) + errorBox + '<button class="button" type="submit">' + esc(t('enter')) + '</button></form>';
+  }
+  if (user.role !== 'admin') return notice(t('forbidden'), 'error');
   const [teachers, reports] = await Promise.all([backend.adminTeachers('pending'), backend.adminReports()]);
   const teacherRows = teachers.map(x => '<tr><td>' + userText(x.name) + '</td><td class="mono">' + esc(x.email) + '</td><td>' + userText(x.school) +
     '</td><td>' + userText(x.city) + '</td><td>' + esc(date(x.created, lang)) + '</td><td><button class="button" data-approve="' + esc(x.id) + '">' + esc(t('approve')) + '</button></td></tr>').join('');
@@ -21,7 +26,14 @@ export async function render({ t, user, backend, lang }) {
     '<h2>' + esc(t('research')) + '</h2><p class="muted">' + esc(t('exportHint')) + '</p><button class="button secondary" data-export>' + esc(t('exportBtn')) + '</button>';
 }
 
-export function mount(root, { t, backend, refresh }) {
+export function mount(root, ctx) {
+  const { t, backend, refresh } = ctx;
+  const login = root.querySelector('#alogin');
+  if (login) {
+    wirePasswords(root);
+    onSubmit(login, t, async values => { await backend.teacherLogin(values); await ctx.signedIn(); refresh(); });
+    return;
+  }
   root.addEventListener('click', async event => {
     const el = event.target.closest('button');
     if (!el) return;

@@ -65,7 +65,7 @@ function header() {
 
 function footer() {
   return '<div class="bar"><a href="#/rules">' + esc(t('rules')) + '</a><a href="#/verify">' + esc(t('verify')) + '</a>' +
-    '<span>Living Things</span></div>';
+    '<a href="#/admin">' + esc(t('admin')) + '</a><span>Living Things</span></div>';
 }
 
 let generation = 0;
