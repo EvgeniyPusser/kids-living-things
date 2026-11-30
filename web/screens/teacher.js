@@ -3,9 +3,15 @@
 import { esc, userText, onSubmit, errorBox, notice, errorText } from '../ui.js';
 import { teacherForms, mountTeacherForms } from './auth.js';
 
+const profileForm = t => '<h1>' + esc(t('teacherTitle')) + '</h1><p>' + esc(t('profileHint')) + '</p><form class="card stack" id="profile">' +
+  ['name', 'school', 'city'].map(f => '<label>' + esc(t(f)) + '<input type="text" name="' + f + '" required maxlength="120" dir="auto"></label>').join('') +
+  errorBox + '<button class="button sun" type="submit">' + esc(t('saveProfile')) + '</button></form>';
+
 export async function render(ctx) {
   const { t, user, backend } = ctx;
   // A child still signed in on this computer must not block the teacher's door.
+  // Signed in with a Living Things account that has no kids profile yet: a few details first.
+  if (!user && ctx.profileMissing) return profileForm(t);
   if (!user || user.role === 'student') return teacherForms(t, user);
   if (user.status !== 'approved') return '<h1>' + esc(t('teacherTitle')) + '</h1>' + notice(t('pendingNote'));
   if (ctx.view === 'class') return classPage(ctx, await backend.classInfo(ctx.params[0]), await backend.students(ctx.params[0]));
@@ -49,6 +55,8 @@ function classPage({ t }, cls, students) {
 
 export function mount(root, ctx) {
   const { t, backend, user } = ctx;
+  const profile = root.querySelector('#profile');
+  if (profile) return onSubmit(profile, t, async values => { await backend.staffJoin(values); await ctx.signedIn(); ctx.refresh(); });
   if (!user || user.role === 'student') return mountTeacherForms(root, ctx);
   const form = root.querySelector('#newclass');
   if (form) onSubmit(form, t, async values => { const cls = await backend.createClass(values); ctx.go('#/teacher/class/' + cls.id); });

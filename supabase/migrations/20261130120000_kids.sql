@@ -262,7 +262,7 @@ declare
   p jsonb; ps jsonb; cl jsonb; how jsonb; item record; f text;
 begin
   if w is null or jsonb_typeof(w) <> 'object' then return array['invalid']; end if;
-  if jsonb_typeof(w->'title') is distinct from 'string' or btrim(w->>'title', E' \t\r\n') = '' then e := e || 'titleRequired'; end if;
+  if jsonb_typeof(w->'title') is distinct from 'string' or btrim(w->>'title', E' \t\r\n') = '' then e := array_append(e, 'titleRequired'); end if;
   ps := coalesce(nullif(w->'properties', 'null'), '[]');
   p := coalesce(nullif(w->'parents', 'null'), '[]');
   cl := coalesce(nullif(w->'closed', 'null'), '{"how":{},"details":""}');
@@ -273,27 +273,27 @@ begin
     return array['invalid'] || e;
   end if;
   if exists (select 1 from jsonb_array_elements(ps) x where jsonb_typeof(x) <> 'string' or not (x #>> '{}') = any (props))
-    or (select count(*) <> count(distinct x) from jsonb_array_elements(ps) x) then e := e || 'invalid'; end if;
-  if coalesce(w->>'area', '') <> '' and not (w->>'area') = any (areas) then e := e || 'invalid'; end if;
+    or (select count(*) <> count(distinct x) from jsonb_array_elements(ps) x) then e := array_append(e, 'invalid'); end if;
+  if coalesce(w->>'area', '') <> '' and not (w->>'area') = any (areas) then e := array_append(e, 'invalid'); end if;
   if exists (select 1 from jsonb_array_elements(p) x where jsonb_typeof(x) <> 'string')
-    or (select count(*) <> count(distinct x) from jsonb_array_elements(p) x) then e := e || 'invalid'; end if;
-  if jsonb_array_length(p) > 5 then e := e || 'tooManyParents'; end if;
+    or (select count(*) <> count(distinct x) from jsonb_array_elements(p) x) then e := array_append(e, 'invalid'); end if;
+  if jsonb_array_length(p) > 5 then e := array_append(e, 'tooManyParents'); end if;
   if length(coalesce(w->>'title', '')) > 120 or length(coalesce(w->>'idea', '')) > 300 or length(coalesce(cl->>'details', '')) > 20000 then
-    e := e || 'tooLong';
+    e := array_append(e, 'tooLong');
   end if;
   how := coalesce(nullif(cl->'how', 'null'), '{}');
   for item in select key, value from jsonb_each(how) loop
-    if not item.key = any (props) or jsonb_typeof(item.value) <> 'object' then e := e || 'invalid'; continue; end if;
+    if not item.key = any (props) or jsonb_typeof(item.value) <> 'object' then e := array_append(e, 'invalid'); continue; end if;
     foreach f in array array['senses', 'does', 'result'] loop
-      if coalesce(jsonb_typeof(item.value->f), 'null') not in ('string', 'null') then e := e || 'invalid';
-      elsif length(coalesce(item.value->>f, '')) > 2000 then e := e || 'tooLong'; end if;
+      if coalesce(jsonb_typeof(item.value->f), 'null') not in ('string', 'null') then e := array_append(e, 'invalid');
+      elsif length(coalesce(item.value->>f, '')) > 2000 then e := array_append(e, 'tooLong'); end if;
     end loop;
   end loop;
   if p_publish then
-    if btrim(coalesce(w->>'idea', ''), E' \t\r\n') = '' then e := e || 'ideaRequired'; end if;
-    if coalesce(w->>'area', '') = '' then e := e || 'areaRequired'; end if;
-    if jsonb_array_length(ps) = 0 then e := e || 'propertyRequired'; end if;
-    if coalesce(w->>'picture', '') = '' then e := e || 'pictureRequired'; end if;
+    if btrim(coalesce(w->>'idea', ''), E' \t\r\n') = '' then e := array_append(e, 'ideaRequired'); end if;
+    if coalesce(w->>'area', '') = '' then e := array_append(e, 'areaRequired'); end if;
+    if jsonb_array_length(ps) = 0 then e := array_append(e, 'propertyRequired'); end if;
+    if coalesce(w->>'picture', '') = '' then e := array_append(e, 'pictureRequired'); end if;
   end if;
   return array(select distinct on (x) x from unnest(e) with ordinality u(x, o) order by x, o);
 end $$;
@@ -314,7 +314,7 @@ create or replace function kids_private.clean(w jsonb, p_parents jsonb, p_pictur
     'parents', p_parents,
     'picture', to_jsonb(p_picture),
     'closed', jsonb_build_object(
-      'how', coalesce((select jsonb_object_agg(k, jsonb_build_object('senses', coalesce(a->>'senses', ''), 'does', coalesce(a->>'does', ''), 'result', coalesce(a->>'result', ''))))
+      'how', coalesce((select jsonb_object_agg(k, jsonb_build_object('senses', coalesce(a->>'senses', ''), 'does', coalesce(a->>'does', ''), 'result', coalesce(a->>'result', '')))
         from (select k, w->'closed'->'how'->k as a from unnest(array['keeps', 'heals', 'senses', 'adapts', 'learns', 'grows']) k) h
         where a is not null and a <> 'null' and a <> 'false'), '{}'),
       'details', coalesce(w->'closed'->>'details', ''))) $$;

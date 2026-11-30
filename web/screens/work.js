@@ -2,7 +2,7 @@
 // Lineage up ("grew from") and down ("ideas that grew from it"), public reviews, complaints.
 import { howFields } from '../../shared/model.js';
 import { esc, userText, date, notice, errorText } from '../ui.js';
-import { pictureSrc } from '../cards.js';
+import { pictureAttrs } from '../cards.js';
 
 const reasons = ['rude', 'personal', 'copied', 'other'];
 
@@ -41,7 +41,7 @@ export async function render({ t, user, backend, params, lang }) {
     data.versions.map(v => '<tr><td class="mono">' + esc(v.certificate) + '</td><td>' + esc(date(v.savedAt, lang)) + '</td><td class="mono">' + esc(v.fingerprint.slice(0, 16)) + '…</td></tr>').join('') +
     '</tbody></table></details>' : '';
   return '<div data-msg></div><div class="two"><div>' +
-    (w.picture ? '<img class="picture-preview" style="inline-size:100%" alt="" src="' + pictureSrc(id, w.picture.slice(0, 12)) + '">' : '<div class="card" style="font-size:4rem;text-align:center">💡</div>') +
+    (w.picture ? '<img class="picture-preview" style="inline-size:100%" alt="" ' + pictureAttrs(id, w.picture.slice(0, 12)) + '>' : '<div class="card" style="font-size:4rem;text-align:center">💡</div>') +
     '</div><div><h1 dir="auto">' + esc(w.title) + '</h1>' +
     '<p class="muted"><span dir="auto">' + esc(data.author.nickname) + '</span> · <span dir="auto">' + esc(data.author.school) + '</span> · ' + esc(date(data.updated, lang)) + '</p>' +
     (w.idea ? '<p style="font-size:1.15rem" dir="auto">' + esc(w.idea) + '</p>' : '') +

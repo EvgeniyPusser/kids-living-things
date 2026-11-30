@@ -1,5 +1,6 @@
 // The invention wizard: five short steps instead of a long form. Saves a draft on every step change.
 // The state lives in this module, so switching language (which re-renders) keeps what the child typed.
+import { pictureAttrs } from '../cards.js';
 import { emptyWork, areas, properties, howFields, limits } from '../../shared/model.js';
 import { steps, analogues, samples } from '../../shared/help.js';
 import { esc, userText, notice, errorText } from '../ui.js';
@@ -77,7 +78,7 @@ function stepHtml(t, lang, s) {
   }
   if (name === 'draw') {
     body = '<div class="part open">' + openTag(t) +
-      (w.picture && s.id ? '<img class="picture-preview" alt="" src="/api/works/' + esc(s.id) + '/picture?v=' + esc(w.picture.slice(0, 12)) + '">' : '<p class="muted">' + esc(t('noPictureYet')) + '</p>') +
+      (w.picture && s.id ? '<img class="picture-preview" alt="" ' + pictureAttrs(s.id, w.picture.slice(0, 12)) + '>' : '<p class="muted">' + esc(t('noPictureYet')) + '</p>') +
       '<label>' + esc(t('choosePicture')) + '<input type="file" name="picture" accept="image/*"></label><div data-picture-msg></div></div>' +
       '<div class="card stack" style="max-inline-size:none">' +
       (s.status === 'published' ? notice(t('isPublished'), 'ok') : s.consent ? '<p>' + esc(t('readyToPublish')) + '</p>' : notice(t('consentMissing'))) +

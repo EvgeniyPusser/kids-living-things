@@ -1,7 +1,7 @@
 // Router, layout and language switch. Each screen module exports render(ctx) → HTML (or a promise of it)
 // and optionally mount(root, ctx) to wire up events after the HTML is in the page.
 import { t as translate, dir } from '../shared/i18n.js';
-import { backend } from './backend.js';
+import { backend, local } from './backend.js';
 import { esc } from './ui.js';
 
 const routes = [
@@ -20,12 +20,16 @@ const routes = [
   [/^\/verify(?:\/([\w-]+))?$/, 'verify'],
   [/^\/admin$/, 'admin'],
   [/^\/rules$/, 'rules'],
-  [/^\/password$/, 'password']
+  [/^\/password$/, 'password'],
+  [/^\/forgot$/, 'forgot'],
+  [/^\/new-password$/, 'account', { view: 'reset' }],
+  [/^\/account$/, 'account']
 ];
 
 const state = {
   lang: stored('kids-lang') === 'en' ? 'en' : 'he',
   user: null,
+  profileMissing: false,
   flash: null,
   unread: 0
 };
@@ -56,6 +60,7 @@ function header() {
   if (user?.role === 'teacher') links.push(['#/teacher', t('myClasses')]);
   if (user?.role === 'teacher' && user.status === 'approved') links.push(['#/gallery', t('gallery')]);
   if (user?.role === 'admin') links.push(['#/admin', t('admin')], ['#/gallery', t('gallery')]);
+  if (user && user.role !== 'student') links.push(['#/account', t('myAccount')]);
   return '<div class="bar"><a class="brand" href="#/"><img src="./assets/icon.svg" alt="">' + esc(t('siteName')) + '</a>' +
     links.map(([href, label]) => '<a class="nav" href="' + href + '">' + esc(label) +
       (href === '#/mine' && state.unread ? '<span class="badge">' + state.unread + '</span>' : '') + '</a>').join('') +
@@ -87,9 +92,9 @@ async function render() {
   const params = path.match(pattern).slice(1);
   const flash = state.flash;
   state.flash = null;
-  const ctx = { t, lang: state.lang, user: state.user, backend, go, params, ...extra, flash, navigated: fresh,
+  const ctx = { t, lang: state.lang, user: state.user, profileMissing: state.profileMissing, local, backend, go, params, ...extra, flash, navigated: fresh,
     refresh: render, setFlash: (text, kind = 'ok') => { state.flash = { text, kind }; },
-    signedIn: async () => { state.user = (await backend.session()).user; await countUnread(); },
+    signedIn: async () => { await loadSession(); },
     isCurrent: () => mine === generation };
   try {
     const screen = await import('./screens/' + name + '.js');
@@ -97,6 +102,7 @@ async function render() {
     if (mine !== generation) return;
     main.innerHTML = (flash ? '<div class="notice ' + flash.kind + '" role="status">' + esc(flash.text) + '</div>' : '') + html;
     screen.mount?.(main, ctx);
+    fillPictures(main);
   } catch (error) {
     if (mine !== generation) return;
     const key = error.message;
@@ -105,6 +111,20 @@ async function render() {
     main.innerHTML = '<div class="notice error" role="alert">' + esc(text) + '</div>';
     console.error(error);
   }
+}
+
+// Pictures of works are drawn as <img data-pic="id" data-v="version">; their address comes from the backend.
+function fillPictures(root) {
+  for (const img of root.querySelectorAll('img[data-pic]:not([src])')) {
+    Promise.resolve(backend.pictureSource(img.dataset.pic, img.dataset.v)).then(src => { img.src = src; }, () => img.remove());
+  }
+}
+
+async function loadSession() {
+  const result = await backend.session();
+  state.user = result.user;
+  state.profileMissing = !!result.profileMissing;
+  await countUnread();
 }
 
 async function countUnread() {
@@ -119,6 +139,7 @@ document.addEventListener('click', async event => {
   if (event.target.closest('[data-logout]')) {
     try { await backend.logout(); } catch { /* signed out locally anyway */ }
     state.user = null;
+    state.profileMissing = false;
     state.unread = 0;
     // Stay where you are: on the teacher or admin page the sign-in form appears right away.
     const here = location.hash.split('?')[0];
@@ -131,12 +152,15 @@ window.addEventListener('hashchange', () => { navigated = true; render(); docume
 const home = 'http://localhost:4300';
 
 setLanguage(state.lang);
-try { state.user = (await backend.session()).user; await countUnread(); } catch (error) {
+try { await loadSession(); } catch (error) {
   state.user = null;
-  if (error.message === 'noServer' && location.origin !== home) {
+  if (error.message === 'noServer' && ['localhost', '127.0.0.1'].includes(location.hostname) && location.origin !== home) {
     // Our server is running: just go there. Not running: say so instead of failing at every sign-in.
     try { await fetch(home + '/api/session', { mode: 'no-cors' }); location.replace(home + '/' + location.hash); } catch { /* shown below */ }
   }
-  if (error.message === 'noServer') state.flash = { text: t('noServer'), kind: 'error' };
+  if (error.message === 'noServer' && local) state.flash = { text: t('noServer'), kind: 'error' };
 }
+// Back from a link in a letter (confirmation, password reset, new email): open the screen it was sent for.
+const next = new URLSearchParams(location.search).get('kids-next');
+if (next?.startsWith('#/')) history.replaceState(null, '', location.pathname + next);
 render();

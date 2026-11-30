@@ -4,9 +4,14 @@
   "version": "0.1.0",
   "description": "Future Inventors: children invent living objects of the future.",
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning scripts/dev.mjs",
     "test": "node --disable-warning=ExperimentalWarning --test \"tests/*.test.js\""
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1"
   }
 }

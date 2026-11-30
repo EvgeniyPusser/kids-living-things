@@ -1,6 +1,6 @@
 // Student sign-in (join with a code the first time, then class name + nickname + password)
 // and the teacher sign-in / sign-up forms used by teacher.js.
-import { esc, password, wirePasswords, onSubmit, errorBox, otherUser } from '../ui.js';
+import { esc, password, wirePasswords, onSubmit, errorBox, otherUser, notice } from '../ui.js';
 
 export function render({ t, user }) {
   if (user?.role === 'student') { location.hash = '#/mine'; return ''; }
@@ -39,7 +39,8 @@ export function teacherForms(t, user) {
     '<form class="card stack" id="tlogin"><h2>' + esc(t('signInTitle')) + '</h2>' +
     '<label>' + esc(t('email')) + '<input type="email" name="email" required autocomplete="username" dir="ltr"></label>' +
     password('password', t('password'), t) + errorBox +
-    '<button class="button" type="submit">' + esc(t('enter')) + '</button></form>' +
+    '<button class="button" type="submit">' + esc(t('enter')) + '</button>' +
+    '<p class="small"><a href="#/forgot">' + esc(t('forgotPassword')) + '</a></p></form>' +
     '<form class="card stack" id="tregister"><h2>' + esc(t('registerTitle')) + '</h2>' +
     ['name', 'school', 'city'].map(f => '<label>' + esc(t(f)) + '<input type="text" name="' + f + '" required maxlength="120" dir="auto"></label>').join('') +
     '<label>' + esc(t('email')) + '<input type="email" name="email" required autocomplete="username" dir="ltr"></label>' +
@@ -51,5 +52,24 @@ export function mountTeacherForms(root, ctx) {
   wirePasswords(root);
   const done = async () => { await ctx.signedIn(); ctx.refresh(); };
   onSubmit(root.querySelector('#tlogin'), ctx.t, async values => { await signOutOther(ctx); await ctx.backend.teacherLogin(values); await done(); });
-  onSubmit(root.querySelector('#tregister'), ctx.t, async values => { await signOutOther(ctx); await ctx.backend.teacherRegister(values); await done(); });
+  onSubmit(root.querySelector('#tregister'), ctx.t, async values => {
+    await signOutOther(ctx);
+    const result = await ctx.backend.teacherRegister(values);
+    // Online the account opens only after the link in the confirmation letter.
+    if (result.confirm) { root.querySelector('#tregister').outerHTML = confirmCard(ctx.t, values.email); wireResend(root, ctx); return; }
+    await done();
+  });
+}
+
+export function confirmCard(t, email) {
+  return '<div class="card stack" id="tregister"><h2>' + esc(t('checkEmailTitle')) + '</h2>' +
+    '<p>' + esc(t('checkEmailText')) + ' <strong dir="ltr">' + esc(email) + '</strong></p>' +
+    '<p class="muted small">' + esc(t('checkEmailSpam')) + '</p>' +
+    '<form class="stack" id="resend"><input type="hidden" name="email" value="' + esc(email) + '">' + errorBox +
+    '<button class="button secondary" type="submit">' + esc(t('resendConfirmation')) + '</button></form></div>';
+}
+
+function wireResend(root, ctx) {
+  const form = root.querySelector('#resend');
+  onSubmit(form, ctx.t, async values => { await ctx.backend.resendConfirmation(values); form.querySelector('[data-error]').innerHTML = notice(ctx.t('letterSent')); });
 }
