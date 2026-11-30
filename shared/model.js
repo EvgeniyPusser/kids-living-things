@@ -1,5 +1,5 @@
 // The invention passport for teenagers. Open part = what the gallery shows; closed part = only the author.
-export const areas = ['house', 'vehicle', 'aircraft', 'ship', 'city', 'robot', 'other'];
+export const areas = ['house', 'vehicle', 'aircraft', 'ship', 'factory', 'city', 'robot', 'other'];
 export const properties = ['keeps', 'heals', 'senses', 'adapts', 'learns', 'grows'];
 // Kids' properties → the main portal's properties, for later analysis next to scientists' passports.
 export const portalProperty = {

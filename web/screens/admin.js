@@ -7,7 +7,7 @@ export async function render({ t, user, backend, lang }) {
       '<label>' + esc(t('email')) + '<input type="email" name="email" required autocomplete="username" dir="ltr"></label>' +
       password('password', t('password'), t) + errorBox + '<button class="button" type="submit">' + esc(t('enter')) + '</button></form>';
   }
-  if (user.role !== 'admin') return notice(t('forbidden'), 'error');
+  if (user.role !== 'admin') return '<h1>' + esc(t('adminLogin')) + '</h1>' + notice(t('signedInAs') + ' ' + (user.nickname || user.name) + '. ' + t('signOutFirst')) + '<div class="actions"><button class="button" data-logout>' + esc(t('signOut')) + '</button></div>';
   const [teachers, reports] = await Promise.all([backend.adminTeachers('pending'), backend.adminReports()]);
   const teacherRows = teachers.map(x => '<tr><td>' + userText(x.name) + '</td><td class="mono">' + esc(x.email) + '</td><td>' + userText(x.school) +
     '</td><td>' + userText(x.city) + '</td><td>' + esc(date(x.created, lang)) + '</td><td><button class="button" data-approve="' + esc(x.id) + '">' + esc(t('approve')) + '</button></td></tr>').join('');

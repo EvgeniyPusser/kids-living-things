@@ -3,18 +3,26 @@
 import { emptyWork, areas, properties, howFields, limits } from '../../shared/model.js';
 import { steps, analogues, samples } from '../../shared/help.js';
 import { esc, userText, notice, errorText } from '../ui.js';
+import { worlds } from '../../shared/world.js';
 import { compressImage } from '../image.js';
 
 let state = null;
 
 async function load(ctx) {
-  const key = location.hash;
+  const key = location.hash.split('?')[0];
   if (state?.key === key && !ctx.navigated) return state;
   const fresh = { key, step: 0, id: null, version: null, work: emptyWork(), status: 'draft', consent: ctx.user.consent, sampleOpen: -1 };
   if (ctx.edit) {
     const data = await ctx.backend.work(ctx.params[0]);
     if (!data.mine) throw new Error('forbidden');
     Object.assign(fresh, { id: data.id, version: data.version, work: data.work, status: data.status, consent: data.consent, certificate: data.certificate, help: data.help });
+  }
+  const query = new URLSearchParams(location.hash.split('?')[1] || '');
+  const world = worlds.find(w => w.area === query.get('area'));
+  if (!ctx.edit && world) {
+    fresh.work.area = world.area;
+    const challenge = world.challenges[Number(query.get('challenge'))];
+    if (challenge) fresh.challenge = challenge;
   }
   if (ctx.from) {
     const parent = await ctx.backend.work(ctx.params[0]);
@@ -83,13 +91,15 @@ function stepHtml(t, lang, s) {
 
 export async function render(ctx) {
   const { t, lang, user } = ctx;
-  if (user?.role !== 'student') return notice(t('signIn'), 'error');
+  if (!user) { location.hash = '#/student'; return ''; }
+  if (user.role !== 'student') return notice(t('signIn'), 'error');
   const s = await load(ctx);
   const name = steps[s.step];
   return '<p><a href="#/mine"><span class="back"></span>' + esc(t('myWorks')) + '</a></p>' +
     '<h1 dir="auto">' + esc(s.work.title || t('newInvention')) + '</h1>' +
     '<nav class="progress">' + steps.map((x, i) => '<button type="button" data-go="' + i + '" class="' + (i === s.step ? 'now' : i < s.step ? 'done' : '') + '">' +
       (i + 1) + '. ' + esc(t('step_' + x + '_title')) + '</button>').join('') + '</nav>' +
+    (s.challenge ? '<div class="notice">🎯 ' + esc(t('yourChallenge')) + ': ' + esc(s.challenge[ctx.lang]) + '</div>' : '') +
     '<h2>' + esc(t('step_' + name + '_title')) + '</h2><p class="muted">' + esc(t('step_' + name + '_hint')) + '</p>' +
     '<form id="wizard" novalidate>' + stepHtml(t, lang, s) + '<div data-error aria-live="polite"></div>' +
     '<div class="actions">' + (s.step > 0 ? '<button class="button secondary" type="button" data-go="' + (s.step - 1) + '">' + esc(t('back')) + '</button>' : '') +

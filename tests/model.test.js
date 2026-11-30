@@ -38,7 +38,7 @@ test('openPart has no closed key', () => {
 });
 
 test('areas, properties and portal mapping', () => {
-  assert.deepEqual(areas, ['house', 'vehicle', 'aircraft', 'ship', 'city', 'robot', 'other']);
+  assert.deepEqual(areas, ['house', 'vehicle', 'aircraft', 'ship', 'factory', 'city', 'robot', 'other']);
   assert.deepEqual(properties, ['keeps', 'heals', 'senses', 'adapts', 'learns', 'grows']);
   assert.deepEqual(portalProperty.keeps, ['preservation', 'regulation']);
   assert.deepEqual(portalProperty.grows, []);

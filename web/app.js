@@ -6,6 +6,7 @@ import { esc } from './ui.js';
 
 const routes = [
   [/^\/?$/, 'home'],
+  [/^\/world(?:\/([\w-]+))?$/, 'world'],
   [/^\/student$/, 'auth', { mode: 'student' }],
   [/^\/teacher\/class\/([\w-]+)$/, 'teacher', { view: 'class' }],
   [/^\/teacher$/, 'teacher'],
@@ -50,7 +51,7 @@ function setLanguage(lang) {
 
 function header() {
   const user = state.user;
-  const links = [];
+  const links = [['#/world', t('worldNav')]];
   if (user?.role === 'student') links.push(['#/mine', t('myWorks')], ['#/gallery', t('gallery')]);
   if (user?.role === 'teacher') links.push(['#/teacher', t('myClasses')]);
   if (user?.role === 'teacher' && user.status === 'approved') links.push(['#/gallery', t('gallery')]);
@@ -116,9 +117,12 @@ document.addEventListener('click', async event => {
   const lang = event.target.closest('[data-lang]');
   if (lang) { setLanguage(lang.getAttribute('lang')); render(); }
   if (event.target.closest('[data-logout]')) {
-    await backend.logout();
+    try { await backend.logout(); } catch { /* signed out locally anyway */ }
     state.user = null;
-    go('#/');
+    state.unread = 0;
+    // Stay where you are: on the teacher or admin page the sign-in form appears right away.
+    const here = location.hash.split('?')[0];
+    if (['#/teacher', '#/admin', '#/student', '#/verify', '#/rules'].includes(here) || here.startsWith('#/verify/')) render(); else go('#/');
   }
 });
 window.addEventListener('hashchange', () => { navigated = true; render(); document.querySelector('#main').focus({ preventScroll: true }); window.scrollTo(0, 0); });

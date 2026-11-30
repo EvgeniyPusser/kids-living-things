@@ -10,6 +10,28 @@ export function t(key, lang) {
 }
 
 export const strings = {
+  // World of living things
+  worldNav: ['עולם החיים', 'Living world'],
+  worldTitle: ['עולם הדברים החיים', 'The world of living things'],
+  worldIntro: ['מה אם בית, מכונית או עיר היו חיים — מרגישים, נושמים, מרפאים את עצמם ולומדים? כאן תגלו איך זה יכול לעבוד, ואז תמציאו בעצמכם.', 'What if a house, a car or a city were alive — feeling, breathing, healing and learning? Find out how it could work here, then invent your own.'],
+  startWithHouse: ['נתחיל מבית חי', 'Start with a living house'],
+  exploreWorld: ['לגלות את עולם החיים', 'Explore the living world'],
+  anatomyTitle: ['הגוף של דבר חי', 'The body of a living thing'],
+  anatomyHint: ['לכל דבר חי — בית, מכונית או עיר — יש אותם "איברים" כמו ליצור חי. המספרים בציור הם האיברים של בית חי.', 'Every living thing — a house, a car or a city — has the same "organs" as a creature. The numbers in the picture are the organs of a living house.'],
+  worldsTitle: ['שבעה עולמות', 'Seven worlds'],
+  todayLabel: ['היום', 'Today'],
+  livingLabel: ['כשהוא חי', 'When it is alive'],
+  organsTitle: ['האיברים שלו', 'Its organs'],
+  picturesTitle: ['עוד תמונות', 'More pictures'],
+  challengesTitle: ['אתגרים לממציאים', 'Challenges for inventors'],
+  inventThis: ['להמציא את זה', 'Invent this'],
+  inventOwn: ['להמציא משהו משלי', 'Invent something of my own'],
+  otherWorlds: ['עולמות אחרים', 'Other worlds'],
+  mindTitle: ['איך דברים חיים לומדים וזוכרים', 'How living things learn and remember'],
+  mindIntro: ['דבר חי לא רק מתקן את עצמו — הוא גם נעשה חכם יותר. יש לזה חמש מדרגות, כמו אצל בעלי חיים.', 'A living thing does not just fix itself — it also gets cleverer. There are five steps, like in animals.'],
+  mindTeaser: ['ידעת שבית חי יכול ללמוד מבית אחר? בואו נראה איך.', 'Did you know a living house can learn from another house? Let’s see how.'],
+  collectiveTitle: ['זיכרון משותף', 'Shared memory'],
+  yourChallenge: ['האתגר שלך', 'Your challenge'],
   // Shell
   siteName: ['ממציאי העתיד', 'Future Inventors'],
   tagline: ['ממציאים בתים, מכוניות, מטוסים וספינות שמתנהגים כמו יצורים חיים', 'Invent houses, cars, planes and ships that behave like living things'],
@@ -50,6 +72,7 @@ export const strings = {
   area_vehicle: ['רכב', 'Vehicle'],
   area_aircraft: ['כלי טיס', 'Aircraft'],
   area_ship: ['ספינה או חללית', 'Ship or spaceship'],
+  area_factory: ['מפעל', 'Factory'],
   area_city: ['עיר או שכונה', 'City or neighbourhood'],
   area_robot: ['רובוט', 'Robot'],
   area_other: ['משהו אחר', 'Something else'],
@@ -160,6 +183,8 @@ export const strings = {
   deleteAccount: ['מחיקת החשבון', 'Delete account'],
   // Admin
   adminLogin: ['כניסת מנהל', 'Admin sign-in'],
+  signedInAs: ['כרגע מחובר/ת:', 'Currently signed in:'],
+  signOutFirst: ['כדי להיכנס בשם אחר, קודם צאו.', 'To sign in as someone else, sign out first.'],
   approve: ['אישור', 'Approve'],
   pendingTeachers: ['מורים שממתינים לאישור', 'Teachers waiting for approval'],
   nothingWaiting: ['אין כרגע', 'Nothing right now'],

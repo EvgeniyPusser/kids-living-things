@@ -6,7 +6,8 @@ import { teacherForms, mountTeacherForms } from './auth.js';
 export async function render(ctx) {
   const { t, user, backend } = ctx;
   if (!user) return teacherForms(t);
-  if (user.role === 'student') { location.hash = '#/mine'; return ''; }
+  // Someone else is still signed in on this computer: say so instead of silently sending them away.
+  if (user.role === 'student') return '<h1>' + esc(t('teacherTitle')) + '</h1>' + notice(t('signedInAs') + ' ' + (user.nickname || user.name) + '. ' + t('signOutFirst')) + '<div class="actions"><button class="button" data-logout>' + esc(t('signOut')) + '</button></div>';
   if (user.status !== 'approved') return '<h1>' + esc(t('teacherTitle')) + '</h1>' + notice(t('pendingNote'));
   if (ctx.view === 'class') return classPage(ctx, await backend.classInfo(ctx.params[0]), await backend.students(ctx.params[0]));
   const classes = await backend.classes();
@@ -50,6 +51,7 @@ function classPage({ t }, cls, students) {
 export function mount(root, ctx) {
   const { t, backend, user } = ctx;
   if (!user) return mountTeacherForms(root, ctx);
+  if (user.role === 'student') return;
   const form = root.querySelector('#newclass');
   if (form) onSubmit(form, t, async values => { const cls = await backend.createClass(values); ctx.go('#/teacher/class/' + cls.id); });
   if (ctx.view !== 'class') return;

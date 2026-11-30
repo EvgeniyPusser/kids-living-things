@@ -1,9 +1,10 @@
 // Student sign-in (join with a code the first time, then class name + nickname + password)
 // and the teacher sign-in / sign-up forms used by teacher.js.
-import { esc, password, wirePasswords, onSubmit, errorBox } from '../ui.js';
+import { esc, password, wirePasswords, onSubmit, errorBox, notice } from '../ui.js';
 
 export function render({ t, user }) {
   if (user?.role === 'student') { location.hash = '#/mine'; return ''; }
+  if (user) return '<h1>' + esc(t('studentTitle')) + '</h1>' + notice(t('signedInAs') + ' ' + (user.nickname || user.name) + '. ' + t('signOutFirst')) + '<div class="actions"><button class="button" data-logout>' + esc(t('signOut')) + '</button></div>';
   return '<h1>' + esc(t('studentTitle')) + '</h1><div class="two">' +
     '<form class="card stack" id="join"><h2>' + esc(t('firstTime')) + '</h2>' +
     '<label>' + esc(t('joinCode')) + '<span class="hint">' + esc(t('joinCodeHint')) + '</span>' +
@@ -22,6 +23,7 @@ export function render({ t, user }) {
 }
 
 export function mount(root, ctx) {
+  if (!root.querySelector('#join')) return;
   wirePasswords(root);
   const done = async () => { await ctx.signedIn(); ctx.go('#/mine'); };
   onSubmit(root.querySelector('#join'), ctx.t, async values => { await ctx.backend.studentJoin(values); await done(); });
