@@ -1,0 +1,128 @@
+// Router, layout and language switch. Each screen module exports render(ctx) → HTML (or a promise of it)
+// and optionally mount(root, ctx) to wire up events after the HTML is in the page.
+import { t as translate, dir } from '../shared/i18n.js';
+import { backend } from './backend.js';
+import { esc } from './ui.js';
+
+const routes = [
+  [/^\/?$/, 'home'],
+  [/^\/student$/, 'auth', { mode: 'student' }],
+  [/^\/teacher\/class\/([\w-]+)$/, 'teacher', { view: 'class' }],
+  [/^\/teacher$/, 'teacher'],
+  [/^\/mine$/, 'mine'],
+  [/^\/new$/, 'wizard'],
+  [/^\/new\/from\/([\w-]+)$/, 'wizard', { from: true }],
+  [/^\/edit\/([\w-]+)$/, 'wizard', { edit: true }],
+  [/^\/work\/([\w-]+)$/, 'work'],
+  [/^\/gallery$/, 'gallery'],
+  [/^\/certificate\/([\w-]+)$/, 'certificate'],
+  [/^\/verify(?:\/([\w-]+))?$/, 'verify'],
+  [/^\/admin$/, 'admin'],
+  [/^\/rules$/, 'rules'],
+  [/^\/password$/, 'password']
+];
+
+const state = {
+  lang: stored('kids-lang') === 'en' ? 'en' : 'he',
+  user: null,
+  flash: null,
+  unread: 0
+};
+
+function stored(key, value) {
+  try {
+    if (value === undefined) return localStorage.getItem(key);
+    localStorage.setItem(key, value);
+  } catch {
+    // Works without local storage too.
+  }
+}
+
+const t = key => translate(key, state.lang);
+const go = hash => { if (location.hash === hash) render(); else location.hash = hash; };
+
+function setLanguage(lang) {
+  state.lang = lang;
+  stored('kids-lang', lang);
+  document.documentElement.lang = lang;
+  document.documentElement.dir = dir(lang);
+}
+
+function header() {
+  const user = state.user;
+  const links = [];
+  if (user?.role === 'student') links.push(['#/mine', t('myWorks')], ['#/gallery', t('gallery')]);
+  if (user?.role === 'teacher') links.push(['#/teacher', t('myClasses')]);
+  if (user?.role === 'teacher' && user.status === 'approved') links.push(['#/gallery', t('gallery')]);
+  if (user?.role === 'admin') links.push(['#/admin', t('admin')], ['#/gallery', t('gallery')]);
+  return '<div class="bar"><a class="brand" href="#/"><img src="./assets/icon.svg" alt="">' + esc(t('siteName')) + '</a>' +
+    links.map(([href, label]) => '<a class="nav" href="' + href + '">' + esc(label) +
+      (href === '#/mine' && state.unread ? '<span class="badge">' + state.unread + '</span>' : '') + '</a>').join('') +
+    '<button class="nav" data-lang lang="' + (state.lang === 'he' ? 'en' : 'he') + '">' + esc(t('switchLanguage')) + '</button>' +
+    (user ? '<span class="small" dir="auto">' + esc(user.nickname || user.name) + '</span><button class="nav" data-logout>' + esc(t('signOut')) + '</button>' : '') +
+    '</div>';
+}
+
+function footer() {
+  return '<div class="bar"><a href="#/rules">' + esc(t('rules')) + '</a><a href="#/verify">' + esc(t('verify')) + '</a>' +
+    '<span>Living Things</span></div>';
+}
+
+let generation = 0;
+let navigated = true;
+async function render() {
+  const fresh = navigated;
+  navigated = false;
+  const mine = ++generation;
+  const path = decodeURIComponent(location.hash.replace(/^#/, '').split('?')[0]) || '/';
+  const route = routes.find(([pattern]) => pattern.test(path));
+  const main = document.querySelector('#main');
+  document.querySelector('#header').innerHTML = header();
+  document.querySelector('#footer').innerHTML = footer();
+  if (!route) { main.innerHTML = '<h1>' + esc(t('notFound')) + '</h1>'; return; }
+  let [pattern, name, extra = {}] = route;
+  // After a teacher reset the child first chooses their own password; nothing else opens until then.
+  if (state.user?.mustChange) name = 'password';
+  const params = path.match(pattern).slice(1);
+  const flash = state.flash;
+  state.flash = null;
+  const ctx = { t, lang: state.lang, user: state.user, backend, go, params, ...extra, flash, navigated: fresh,
+    refresh: render, setFlash: (text, kind = 'ok') => { state.flash = { text, kind }; },
+    signedIn: async () => { state.user = (await backend.session()).user; await countUnread(); },
+    isCurrent: () => mine === generation };
+  try {
+    const screen = await import('./screens/' + name + '.js');
+    const html = await screen.render(ctx);
+    if (mine !== generation) return;
+    main.innerHTML = (flash ? '<div class="notice ' + flash.kind + '" role="status">' + esc(flash.text) + '</div>' : '') + html;
+    screen.mount?.(main, ctx);
+  } catch (error) {
+    if (mine !== generation) return;
+    const key = error.message;
+    let text;
+    try { text = t(key); } catch { text = t('error'); }
+    main.innerHTML = '<div class="notice error" role="alert">' + esc(text) + '</div>';
+    console.error(error);
+  }
+}
+
+async function countUnread() {
+  state.unread = 0;
+  if (state.user?.role !== 'student') return;
+  try { state.unread = (await backend.notifications()).filter(n => !n.read).length; } catch { /* not important */ }
+}
+
+document.addEventListener('click', async event => {
+  const lang = event.target.closest('[data-lang]');
+  if (lang) { setLanguage(lang.getAttribute('lang')); render(); }
+  if (event.target.closest('[data-logout]')) {
+    await backend.logout();
+    state.user = null;
+    go('#/');
+  }
+});
+window.addEventListener('hashchange', () => { navigated = true; render(); document.querySelector('#main').focus({ preventScroll: true }); window.scrollTo(0, 0); });
+
+setLanguage(state.lang);
+try { state.user = (await backend.session()).user; await countUnread(); } catch { state.user = null; }
+render();

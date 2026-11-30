@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" role="img">
+  <rect x="0" y="0" width="420" height="300" rx="28" fill="#ccfbf1"/>
+  <circle cx="340" cy="70" r="34" fill="#fbbf24"/>
+  <path d="M0 240 Q105 200 210 236 T420 228 V300 H0Z" fill="#99f6e4"/>
+  <!-- house with roots and leaves -->
+  <path d="M70 236 V160 L130 112 L190 160 V236Z" fill="#fff" stroke="#0f766e" stroke-width="5" stroke-linejoin="round"/>
+  <rect x="112" y="186" width="36" height="50" rx="6" fill="#fef3c7" stroke="#0f766e" stroke-width="4"/>
+  <path d="M130 112 C120 80 140 60 160 54 C160 80 150 98 130 112Z" fill="#22c55e"/>
+  <path d="M130 112 C110 92 92 92 78 100 C96 116 112 118 130 112Z" fill="#16a34a"/>
+  <path d="M80 236 C76 256 64 266 52 272 M130 236 V276 M180 236 C186 256 198 266 210 270" stroke="#0f766e" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- ship with fins -->
+  <path d="M250 150 C280 120 340 120 372 150 C340 178 280 178 250 150Z" fill="#fff" stroke="#0f766e" stroke-width="5"/>
+  <circle cx="338" cy="148" r="8" fill="#0f766e"/>
+  <path d="M290 128 L276 104 L310 124Z M290 172 L276 196 L310 176Z" fill="#fbbf24" stroke="#0f766e" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M250 150 L226 134 L232 150 L226 166Z" fill="#fbbf24" stroke="#0f766e" stroke-width="3" stroke-linejoin="round"/>
+</svg>
