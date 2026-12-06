@@ -173,10 +173,12 @@ export const backend = {
   myWorks: () => rpc('my_works'),
   work: workId => rpc('work', { p_id: workId }),
   saveWork: (work, workId, version) => rpc('save_work', { p_work: work, p_id: workId ?? null, p_version: version ?? null }),
-  async uploadPicture(workId, blob) {
+  async uploadPicture(workId, blob, face) {
     if (blob.size > 400 * 1024) throw new Error('large');
-    return rpc('set_picture', { p_id: workId, p_type: blob.type, p_data: await toBase64(blob) });
+    return rpc('set_picture', { p_id: workId, p_type: blob.type, p_data: await toBase64(blob), p_face: !!face });
   },
+  faceQueue: () => rpc('face_queue'),
+  faceDecide: (workId, approve) => rpc('face_decide', { p_id: workId, p_approve: !!approve }),
   pictureSource,
   publish: workId => rpc('publish', { p_id: workId }),
   unpublish: workId => rpc('unpublish', { p_id: workId }),

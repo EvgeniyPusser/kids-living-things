@@ -17,7 +17,9 @@ export async function render({ t, user, backend, lang }) {
       '<button class="button link" data-read>' + esc(t('markRead')) + '</button></section>' : '') +
     (works.length ? '<div class="grid" style="margin-block-start:16px">' + works.map(w => workCard(t, w, {
       extra: '<div class="chips"><span class="chip ' + (w.status === 'published' ? '' : 'sun') + '">' + esc(t(w.status === 'published' ? 'statusPublished' : 'statusDraft')) + '</span>' +
-        (w.hidden ? '<span class="chip coral">' + esc(t('hiddenWord')) + '</span>' : '') + (w.help ? '<span class="chip sun">🙋</span>' : '') +
+        (w.hidden ? '<span class="chip coral">' + esc(t('hiddenWord')) + '</span>' : '') +
+        (w.pictureState === 'face' ? '<span class="chip sun">🧑‍🏫 ' + esc(t('faceChip')) + '</span>' : '') +
+        (w.pictureState === 'rejected' ? '<span class="chip coral">' + esc(t('faceRejectedChip')) + '</span>' : '') + (w.help ? '<span class="chip sun">🙋</span>' : '') +
         '<span class="chip mono">' + esc(w.certificate) + '</span></div>'
     })).join('') + '</div>' : '<p class="muted" style="margin-block:24px">' + esc(t('noWorksYet')) + '</p>') +
     '<p style="margin-block-start:40px"><a href="#/password">' + esc(t('choosePassword')) + '</a></p><details><summary class="muted">' + esc(t('deleteAccount')) + '</summary><div class="card stack" style="margin-block-start:10px">' +

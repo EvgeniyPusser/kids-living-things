@@ -52,6 +52,9 @@ export function openDb(location) {
   if (!columns.includes('must_change')) db.exec('ALTER TABLE accounts ADD COLUMN must_change INTEGER NOT NULL DEFAULT 0');
   const workColumns = db.prepare("SELECT name FROM pragma_table_info('works')").all().map(c => c.name);
   if (!workColumns.includes('facts')) db.exec('ALTER TABLE works ADD COLUMN facts TEXT');
+  // Faces (2026-12-06): 'clear' | 'face' (waits for the class teacher) | 'approved' | 'rejected'.
+  if (!workColumns.includes('picture_state')) db.exec("ALTER TABLE works ADD COLUMN picture_state TEXT NOT NULL DEFAULT 'clear'");
+  if (!workColumns.includes('picture_at')) db.exec('ALTER TABLE works ADD COLUMN picture_at TEXT');
   const cache = new Map();
   const prepare = query => { if (!cache.has(query)) cache.set(query, db.prepare(query)); return cache.get(query); };
   const api = {

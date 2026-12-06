@@ -1,6 +1,7 @@
 // The invention wizard: five short steps instead of a long form. Saves a draft on every step change.
 // The state lives in this module, so switching language (which re-renders) keeps what the child typed.
 import { pictureAttrs } from '../cards.js';
+import { hasFace } from '../face.js';
 import { emptyWork, areas, properties, howFields, limits } from '../../shared/model.js';
 import { steps, analogues, samples } from '../../shared/help.js';
 import { esc, userText, notice, errorText } from '../ui.js';
@@ -16,7 +17,7 @@ async function load(ctx) {
   if (ctx.edit) {
     const data = await ctx.backend.work(ctx.params[0]);
     if (!data.mine) throw new Error('forbidden');
-    Object.assign(fresh, { id: data.id, version: data.version, work: data.work, status: data.status, consent: data.consent, certificate: data.certificate, help: data.help });
+    Object.assign(fresh, { id: data.id, version: data.version, work: data.work, status: data.status, consent: data.consent, certificate: data.certificate, help: data.help, pictureState: data.pictureState });
   }
   const query = new URLSearchParams(location.hash.split('?')[1] || '');
   const world = worlds.find(w => w.area === query.get('area'));
@@ -79,6 +80,7 @@ function stepHtml(t, lang, s) {
   if (name === 'draw') {
     body = '<div class="part open">' + openTag(t) +
       (w.picture && s.id ? '<img class="picture-preview" alt="" ' + pictureAttrs(s.id, w.picture.slice(0, 12)) + '>' : '<p class="muted">' + esc(t('noPictureYet')) + '</p>') +
+      (w.picture && s.pictureState ? notice(t('pictureState_' + s.pictureState), s.pictureState === 'rejected' ? 'error' : '') : '') +
       '<label>' + esc(t('choosePicture')) + '<input type="file" name="picture" accept="image/*"></label><div data-picture-msg></div></div>' +
       '<div class="card stack" style="max-inline-size:none">' +
       (s.status === 'published' ? notice(t('isPublished'), 'ok') : s.consent ? '<p>' + esc(t('readyToPublish')) + '</p>' : notice(t('consentMissing'))) +
@@ -169,9 +171,12 @@ export function mount(root, ctx) {
       collect(form, s);
       if (!s.id) await save(ctx, s);
       const blob = await compressImage(file.files[0]);
-      const saved = await ctx.backend.uploadPicture(s.id, blob);
+      msg.innerHTML = notice(ctx.t('faceChecking'));
+      // Shrinking can hide a small face, so the original is checked too: a face on either one counts.
+      const face = await hasFace(file.files[0]) || await hasFace(blob);
+      const saved = await ctx.backend.uploadPicture(s.id, blob, face);
       const fresh = await ctx.backend.work(s.id);
-      Object.assign(s, { version: saved.version, certificate: saved.certificate, work: fresh.work, savedAt: saved.savedAt });
+      Object.assign(s, { version: saved.version, certificate: saved.certificate, work: fresh.work, savedAt: saved.savedAt, pictureState: fresh.pictureState });
       ctx.refresh();
     } catch (e) { msg.innerHTML = notice(errorText(ctx.t, e), 'error'); }
   });

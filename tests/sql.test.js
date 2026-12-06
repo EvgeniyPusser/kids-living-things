@@ -209,3 +209,52 @@ test('kids tables are closed to the anon and authenticated roles', async () => {
   const rls = await db.query(`select count(*)::int as n from pg_class where relname like 'kids_%' and relkind = 'r' and not relrowsecurity`);
   assert.equal(rls.rows[0].n, 0);
 });
+
+test('a picture with a face waits for the class teacher; others see the work without it until approval', async () => {
+  const { call, db, adminId, teacherId, cls, kid } = await world();
+  const dana = await kid('Dana');
+  const omer = await kid('Omer');
+  const saved = await call(null, 'save_work', { p_token: dana, p_work: full, p_id: null, p_version: null });
+  const [student] = await call(teacherId, 'class_students', { p_token: null, p_id: cls.id });
+  await call(teacherId, 'set_consent', { p_token: null, p_class: cls.id, p_student: student.id, p_consent: true });
+  await call(null, 'set_picture', { p_token: dana, p_id: saved.id, p_type: 'image/jpeg', p_data: jpeg, p_face: true });
+  await call(null, 'publish', { p_token: dana, p_id: saved.id });
+
+  // Others: the work is there, the picture is not.
+  const seen = await call(null, 'work', { p_token: omer, p_id: saved.id });
+  assert.equal(seen.work.picture, null);
+  assert.equal('pictureState' in seen, false);
+  await assert.rejects(call(null, 'picture', { p_token: omer, p_id: saved.id }), { message: 'missing' });
+  const gallery = await call(null, 'gallery', { p_token: omer, p_area: '', p_property: '', p_q: '', p_page: 1 });
+  assert.equal(gallery.items[0].hasPicture, false);
+  // The author sees it and knows it waits.
+  assert.equal((await call(null, 'work', { p_token: dana, p_id: saved.id })).pictureState, 'face');
+  assert.equal((await call(null, 'my_works', { p_token: dana }))[0].pictureState, 'face');
+  assert.ok((await call(null, 'picture', { p_token: dana, p_id: saved.id })).data);
+
+  // Another teacher does not get it in the queue and may not decide.
+  const otherId = await addAuthUser(db, 'other@school.test');
+  await call(otherId, 'staff_join', { p_name: 'Other', p_school: 'X', p_city: 'Y' });
+  await call(adminId, 'approve_teacher', { p_token: null, p_id: otherId });
+  assert.deepEqual(await call(otherId, 'face_queue', { p_token: null }), []);
+  await assert.rejects(call(otherId, 'face_decide', { p_token: null, p_id: saved.id, p_approve: true }), { message: 'missing' });
+  await assert.rejects(call(null, 'face_queue', { p_token: omer }), { message: 'forbidden' });
+
+  // The class teacher sees it in the queue, sees the picture, approves: now everyone sees it.
+  const queue = await call(teacherId, 'face_queue', { p_token: null });
+  assert.equal(queue.length, 1);
+  assert.equal(queue[0].nickname, 'Dana');
+  assert.ok((await call(teacherId, 'picture', { p_token: null, p_id: saved.id })).data);
+  await call(teacherId, 'face_decide', { p_token: null, p_id: saved.id, p_approve: true });
+  assert.deepEqual(await call(teacherId, 'face_queue', { p_token: null }), []);
+  assert.ok((await call(null, 'picture', { p_token: omer, p_id: saved.id })).data);
+  assert.equal((await call(null, 'gallery', { p_token: omer, p_area: '', p_property: '', p_q: '', p_page: 1 })).items[0].hasPicture, true);
+
+  // Rejected: hidden from others again; a new picture without a face is open at once.
+  await call(teacherId, 'face_decide', { p_token: null, p_id: saved.id, p_approve: false });
+  await assert.rejects(call(null, 'picture', { p_token: omer, p_id: saved.id }), { message: 'missing' });
+  assert.equal((await call(null, 'work', { p_token: dana, p_id: saved.id })).pictureState, 'rejected');
+  await call(null, 'set_picture', { p_token: dana, p_id: saved.id, p_type: 'image/jpeg', p_data: jpeg });
+  assert.ok((await call(null, 'picture', { p_token: omer, p_id: saved.id })).data);
+  assert.equal('pictureState' in (await call(null, 'work', { p_token: dana, p_id: saved.id })), false);
+});

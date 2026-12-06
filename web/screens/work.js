@@ -42,6 +42,9 @@ export async function render({ t, user, backend, params, lang }) {
     '</tbody></table></details>' : '';
   return '<div data-msg></div><div class="two"><div>' +
     (w.picture ? '<img class="picture-preview" style="inline-size:100%" alt="" ' + pictureAttrs(id, w.picture.slice(0, 12)) + '>' : '<div class="card" style="font-size:4rem;text-align:center">💡</div>') +
+    (data.pictureState ? notice(t('pictureState_' + data.pictureState), data.pictureState === 'rejected' ? 'error' : '') : '') +
+    (data.pictureState && !data.mine && user.role !== 'student' ? '<div class="actions"><button class="button" data-face="1">' + esc(t('faceApprove')) + '</button>' +
+      '<button class="button secondary" data-face="0">' + esc(t('faceReject')) + '</button></div>' : '') +
     '</div><div><h1 dir="auto">' + esc(w.title) + '</h1>' +
     '<p class="muted"><span dir="auto">' + esc(data.author.nickname) + '</span> · <span dir="auto">' + esc(data.author.school) + '</span> · ' + esc(date(data.updated, lang)) + '</p>' +
     (w.idea ? '<p style="font-size:1.15rem" dir="auto">' + esc(w.idea) + '</p>' : '') +
@@ -68,6 +71,9 @@ export function mount(root, ctx) {
   const id = params[0];
   const msg = root.querySelector('[data-msg]');
   const fail = e => { msg.innerHTML = notice(errorText(t, e), 'error'); window.scrollTo(0, 0); };
+  root.querySelectorAll('[data-face]').forEach(b => b.addEventListener('click', async () => {
+    try { await backend.faceDecide(id, b.dataset.face === '1'); ctx.refresh(); } catch (e) { fail(e); }
+  }));
   root.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', async () => {
     try {
       if (b.dataset.act === 'publish') { await backend.publish(id); ctx.setFlash(t('publishedNow')); }

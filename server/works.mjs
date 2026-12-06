@@ -40,6 +40,15 @@ export function works(ctx) {
   ctx.access = access;
   ctx.member = member;
 
+  // The picture of a work with a face is open only to the author, the class teacher and the admin until approved.
+  const ownTeacher = (user, row) => user?.role === 'teacher' && !!db.get('SELECT 1 FROM classes WHERE id = ? AND teacher = ?', row.class, user.id);
+  function pictureOpen(user, row) {
+    if (row.picture_state === 'clear' || row.picture_state === 'approved') return true;
+    if (!user) return false;
+    return row.author === user.id || user.role === 'admin' || ownTeacher(user, row);
+  }
+  ctx.pictureOpen = pictureOpen;
+
   function visible(user, id) {
     people.signedIn(user);
     const row = db.get('SELECT * FROM works WHERE id = ?', id);
@@ -74,13 +83,16 @@ export function works(ctx) {
 
   const latest = id => db.get('SELECT certificate, fingerprint, saved_at AS savedAt FROM versions WHERE work = ? ORDER BY version DESC LIMIT 1', id);
 
-  function view(row, level) {
+  function view(row, level, user) {
     const data = JSON.parse(row.data);
     const who = db.get('SELECT s.nickname, c.school, c.name AS className FROM students s JOIN classes c ON c.id = s.class WHERE s.id = ?', row.author);
     const result = { id: row.id, status: row.status, help: !!row.help, hidden: !!row.hidden, version: row.version,
       created: row.created, updated: row.updated, mine: level === 'author',
       author: { nickname: who.nickname, school: who.school, className: who.className },
       work: level === 'author' ? data : openPart(data), certificate: latest(row.id).certificate };
+    if (row.picture_sha && !pictureOpen(user, row)) result.work = { ...result.work, picture: null };
+    else if (row.picture_sha && row.picture_state !== 'clear' && (level === 'author' || user.role === 'admin' || ownTeacher(user, row)))
+      result.pictureState = row.picture_state;
     if (level === 'author') {
       result.versions = db.all('SELECT version, saved_at AS savedAt, fingerprint, certificate FROM versions WHERE work = ? ORDER BY version DESC', row.id);
       result.consent = !!db.get('SELECT consent FROM students WHERE id = ?', row.author).consent;
@@ -116,9 +128,9 @@ export function works(ctx) {
   const routes = [
     ['GET', '/api/works/mine', ({ user }) => {
       student(user);
-      return db.all("SELECT id, status, help, hidden, data, picture_sha, updated FROM works WHERE author = ? AND status <> 'deleted' ORDER BY updated DESC", user.id)
+      return db.all("SELECT id, status, help, hidden, data, picture_sha, picture_state, updated FROM works WHERE author = ? AND status <> 'deleted' ORDER BY updated DESC", user.id)
         .map(row => ({ id: row.id, status: row.status, help: !!row.help, hidden: !!row.hidden, title: JSON.parse(row.data).title,
-          hasPicture: !!row.picture_sha, updated: row.updated, certificate: latest(row.id).certificate }));
+          hasPicture: !!row.picture_sha, pictureState: row.picture_state, updated: row.updated, certificate: latest(row.id).certificate }));
     }],
 
     ['POST', '/api/works', async ({ req, user }) => {
@@ -156,7 +168,7 @@ export function works(ctx) {
 
     ['GET', '/api/works/:id', ({ user, params }) => {
       const { row, level } = visible(user, params.id);
-      return view(row, level);
+      return view(row, level, user);
     }],
 
     ['POST', '/api/works/:id/picture', async ({ req, user, params }) => {
@@ -169,17 +181,40 @@ export function works(ctx) {
       return db.transaction(() => {
         const row = mine(user, params.id);
         const hash = sha(bytes);
-        db.run('UPDATE works SET picture = ?, picture_type = ?, picture_sha = ? WHERE id = ?', bytes, type, hash, row.id);
+        // The browser looked for a face before upload (web/face.js) and says so in X-Face.
+        const state = req.headers['x-face'] === '1' ? 'face' : 'clear';
+        db.run('UPDATE works SET picture = ?, picture_type = ?, picture_sha = ?, picture_state = ?, picture_at = ? WHERE id = ?',
+          bytes, type, hash, state, now(), row.id);
         return addVersion(row, { ...JSON.parse(row.data), picture: hash });
       });
     }],
 
     ['GET', '/api/works/:id/picture', ({ res, user, params }) => {
       const { row } = visible(user, params.id);
-      require(row.picture, 404, 'missing');
+      require(row.picture && pictureOpen(user, row), 404, 'missing');
       res.writeHead(200, { 'Content-Type': row.picture_type, 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff',
         'Content-Security-Policy': "default-src 'none'" });
       res.end(Buffer.from(row.picture));
+    }],
+
+    // The teacher's queue: published works of their classes whose picture has a face (the admin: all classes).
+    ['GET', '/api/faces', ({ user }) => {
+      people.teacherOnly(user);
+      return db.all(`SELECT w.id, w.data, w.picture_sha, w.picture_at, s.nickname, c.name AS className
+          FROM works w JOIN students s ON s.id = w.author JOIN classes c ON c.id = w.class
+          WHERE w.picture_state = 'face' AND w.status = 'published' AND w.picture_sha IS NOT NULL AND (? = 'admin' OR c.teacher = ?)
+          ORDER BY w.picture_at`, user.role, user.id)
+        .map(row => ({ id: row.id, title: JSON.parse(row.data).title, nickname: row.nickname, className: row.className,
+          picture: row.picture_sha, at: row.picture_at }));
+    }],
+
+    ['POST', '/api/faces/:id', async ({ req, user, params }) => {
+      people.teacherOnly(user);
+      const body = await readJson(req);
+      const row = db.get("SELECT * FROM works WHERE id = ? AND status <> 'deleted' AND picture_state IN ('face', 'approved', 'rejected')", params.id);
+      require(row && (user.role === 'admin' || ownTeacher(user, row)), 404, 'missing');
+      db.run('UPDATE works SET picture_state = ? WHERE id = ?', body.approve ? 'approved' : 'rejected', row.id);
+      return {};
     }],
 
     ['POST', '/api/works/:id/publish', ({ user, params }) => {

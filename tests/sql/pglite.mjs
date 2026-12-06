@@ -2,16 +2,18 @@
 // provides: auth.users, auth.uid(), the anon/authenticated roles and the pgcrypto extension.
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
-const migration = readFileSync(new URL('../../supabase/migrations/20261130120000_kids.sql', import.meta.url), 'utf8');
+// Every kids migration, in the order Supabase runs them.
+const dir = new URL('../../supabase/migrations/', import.meta.url);
+const migrations = readdirSync(dir).filter(f => /_kids.*\.sql$/.test(f)).sort().map(f => readFileSync(new URL(f, dir), 'utf8'));
 
 export async function makeDb() {
   const db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(`create role anon; create role authenticated; create schema extensions; create schema auth;
     create table auth.users (id uuid primary key, email text);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;`);
-  await db.exec(migration);
+  for (const migration of migrations) await db.exec(migration);
   return db;
 }
 

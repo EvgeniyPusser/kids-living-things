@@ -14,7 +14,8 @@ import { Reply } from './http.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json'
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json',
+  '.mjs': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.tflite': 'application/octet-stream'
 };
 // Only the site itself is served — never server code, data or tests.
 const publicPaths = /^\/(?:index\.html|styles\.css|(?:web|shared|assets)\/[\w./-]+)$/;

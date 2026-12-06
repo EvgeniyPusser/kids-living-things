@@ -1,7 +1,19 @@
 // The teacher's room: classes, codes, students, parental consent, new passwords, help requests.
 // The teacher opens the door; there is nothing here to grade, edit or reject a child's work.
+// One exception (2026-12-06): a picture with a person's face is shown to others only after the teacher approves it.
 import { esc, userText, onSubmit, errorBox, notice, errorText } from '../ui.js';
 import { teacherForms, mountTeacherForms } from './auth.js';
+import { pictureAttrs } from '../cards.js';
+
+// Pictures with a face wait here for the class teacher, who holds the parents' consent (decision 2026-12-06).
+const faceQueue = (t, faces) => faces.length ? '<section class="card" id="faces" style="margin-block-end:24px"><h2 style="margin-block-start:0">' +
+  esc(t('facesTitle')) + ' (' + faces.length + ')</h2><p class="muted small">' + esc(t('facesHint')) + '</p><div class="grid">' +
+  faces.map(f => '<div class="card" data-face-work="' + esc(f.id) + '"><a href="#/work/' + esc(f.id) + '"><img class="picture-preview" style="inline-size:100%" alt="" ' +
+    pictureAttrs(f.id, f.picture.slice(0, 12)) + '></a><p><strong dir="auto">' + esc(f.title) + '</strong><br><span class="muted small"><span dir="auto">' +
+    esc(f.nickname) + '</span> · <span dir="auto">' + esc(f.className) + '</span></span></p><div class="actions">' +
+    '<button class="button" data-face="1">' + esc(t('faceApprove')) + '</button><button class="button secondary" data-face="0">' + esc(t('faceReject')) + '</button></div>' +
+    '<div data-error></div></div>').join('') + '</div></section>' : '';
+
 
 const profileForm = t => '<h1>' + esc(t('teacherTitle')) + '</h1><p>' + esc(t('profileHint')) + '</p><form class="card stack" id="profile">' +
   ['name', 'school', 'city'].map(f => '<label>' + esc(t(f)) + '<input type="text" name="' + f + '" required maxlength="120" dir="auto"></label>').join('') +
@@ -15,8 +27,8 @@ export async function render(ctx) {
   if (!user || user.role === 'student') return teacherForms(t, user);
   if (user.status !== 'approved') return '<h1>' + esc(t('teacherTitle')) + '</h1>' + notice(t('pendingNote'));
   if (ctx.view === 'class') return classPage(ctx, await backend.classInfo(ctx.params[0]), await backend.students(ctx.params[0]));
-  const classes = await backend.classes();
-  return '<h1>' + esc(t('myClasses')) + '</h1>' +
+  const [classes, faces] = await Promise.all([backend.classes(), backend.faceQueue()]);
+  return faceQueue(t, faces) + '<h1>' + esc(t('myClasses')) + '</h1>' +
     (classes.length ? '<div class="grid">' + classes.map(c => '<a class="card" href="#/teacher/class/' + esc(c.id) + '"><h3 dir="auto">' + esc(c.name) + '</h3>' +
       '<p class="muted" dir="auto">' + esc(c.school) + ' · ' + esc(t('age_' + c.age)) + '</p>' +
       '<span class="chip ' + (c.joinOpen ? '' : 'coral') + '">' + esc(t(c.closed ? 'classClosed' : c.joinOpen ? 'joinOpen' : 'joinShut')) + '</span></a>').join('') + '</div>'
@@ -60,6 +72,11 @@ export function mount(root, ctx) {
   if (!user || user.role === 'student') return mountTeacherForms(root, ctx);
   const form = root.querySelector('#newclass');
   if (form) onSubmit(form, t, async values => { const cls = await backend.createClass(values); ctx.go('#/teacher/class/' + cls.id); });
+  root.querySelectorAll('[data-face-work] [data-face]').forEach(b => b.addEventListener('click', async () => {
+    const card = b.closest('[data-face-work]');
+    try { await backend.faceDecide(card.dataset.faceWork, b.dataset.face === '1'); ctx.refresh(); }
+    catch (error) { card.querySelector('[data-error]').innerHTML = notice(errorText(t, error), 'error'); }
+  }));
   if (ctx.view !== 'class') return;
   const classId = ctx.params[0];
   const fail = error => { root.querySelector('[data-confirm]').innerHTML = notice(errorText(t, error), 'error'); };

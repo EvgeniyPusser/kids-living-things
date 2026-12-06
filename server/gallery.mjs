@@ -60,14 +60,14 @@ export function gallery(ctx) {
         const like = '%' + q.replace(/[\\%_]/g, c => '\\' + c) + '%';
         args.push(like, like);
       }
-      const rows = db.all(`SELECT w.id, w.data, w.picture_sha, s.nickname, c.school,
+      const rows = db.all(`SELECT w.id, w.data, w.picture_sha, w.picture_state, w.author, w.class, s.nickname, c.school,
           (SELECT COUNT(*) FROM lineage l JOIN works k ON k.id = l.child WHERE l.parent = w.id AND k.status = 'published' AND k.hidden = 0) AS children
         FROM works w JOIN students s ON s.id = w.author JOIN classes c ON c.id = w.class
         WHERE ${where.join(' AND ')} ORDER BY w.updated DESC, w.seq DESC LIMIT ? OFFSET ?`, ...args, pageSize + 1, (page - 1) * pageSize);
       const items = rows.slice(0, pageSize).map(row => {
         const data = JSON.parse(row.data);
         return { id: row.id, title: data.title, idea: data.idea, area: data.area, properties: data.properties,
-          nickname: row.nickname, school: row.school, hasPicture: !!row.picture_sha, children: row.children };
+          nickname: row.nickname, school: row.school, hasPicture: !!row.picture_sha && ctx.pictureOpen(user, row), children: row.children };
       });
       return { items, page, more: rows.length > pageSize };
     }],
