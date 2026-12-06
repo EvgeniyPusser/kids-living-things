@@ -33,7 +33,7 @@ export const anatomy = [
 
 export const worlds = [
   {
-    id: 'house', area: 'house', guide: img('guide-1'),
+    id: 'house', area: 'house', portal: 'buildings', guide: img('guide-1'),
     title: t('בית חי', 'Living house'),
     tagline: t('בית שמרגיש, נושם ומרפא את עצמו', 'A house that feels, breathes and heals itself'),
     today: t('היום בית הוא קופסה. אם צינור דולף בתוך הקיר, אף אחד לא יודע עד שהתקרה נרטבת. אם חם — מישהו צריך להדליק מזגן.', 'Today a house is a box. If a pipe leaks inside a wall, nobody knows until the ceiling gets wet. If it is hot, someone has to switch on the air conditioner.'),
@@ -59,7 +59,7 @@ export const worlds = [
     ]
   },
   {
-    id: 'vehicle', area: 'vehicle', guide: img('guide-2'),
+    id: 'vehicle', area: 'vehicle', portal: 'transport', guide: img('guide-2'),
     title: t('מכונית חיה', 'Living car'),
     tagline: t('מכונית שמרגישה את הכביש ושומרת על עצמה', 'A car that feels the road and looks after itself'),
     today: t('היום מכונית מתקלקלת פתאום. הנהג מגלה רק כשנדלקת נורה או כשהמכונית נעצרת.', 'Today a car breaks down suddenly. The driver finds out only when a light comes on or the car stops.'),
@@ -81,7 +81,7 @@ export const worlds = [
     ]
   },
   {
-    id: 'aircraft', area: 'aircraft', guide: img('guide-3'),
+    id: 'aircraft', area: 'aircraft', portal: 'aviation', guide: img('guide-3'),
     title: t('מטוס חי', 'Living plane'),
     tagline: t('מטוס שמרגיש את הרוח בכל הגוף', 'A plane that feels the wind with its whole body'),
     today: t('היום אנשים בודקים מטוס על הקרקע עם מכשירים מיוחדים, הרבה פעמים אחרי כל טיסה.', 'Today people check a plane on the ground with special tools, often after every flight.'),
@@ -103,7 +103,7 @@ export const worlds = [
     ]
   },
   {
-    id: 'ship', area: 'ship', guide: img('guide-4'),
+    id: 'ship', area: 'ship', portal: 'transport', guide: img('guide-4'),
     title: t('ספינה וחללית חיות', 'Living ship and spaceship'),
     tagline: t('ספינה שמרפאת את הגוף שלה וחיה בים כמו לווייתן', 'A ship that heals its hull and lives in the sea like a whale'),
     today: t('היום ספינות מחלידות, צדפות גדלות על הגוף ומאטות אותן, וכל כמה שנים הספינה נכנסת למספנה לתיקונים.', 'Today ships rust, shells grow on the hull and slow them down, and every few years the ship goes into a dry dock for repairs.'),
@@ -122,7 +122,7 @@ export const worlds = [
     images: [{ src: img('ship'), caption: t('ספינה חיה בחתך: כלי הדם והחדרים שלה', 'A living ship cut open: its veins and rooms') }]
   },
   {
-    id: 'factory', area: 'factory', guide: img('guide-1'),
+    id: 'factory', area: 'factory', portal: 'other', guide: img('guide-1'),
     title: t('מפעל חי', 'Living factory'),
     tagline: t('מפעל שהופך פסולת למזון בשביל עצמו', 'A factory that turns its waste into food for itself'),
     today: t('היום מכונות במפעל עובדות לפי תוכנית. אם משהו נשבר — כל הפס נעצר. הפסולת הולכת לזבל.', 'Today factory machines follow a program. If something breaks, the whole line stops. Waste goes to the rubbish.'),
@@ -144,7 +144,7 @@ export const worlds = [
     ]
   },
   {
-    id: 'city', area: 'city', guide: img('guide-2'),
+    id: 'city', area: 'city', portal: 'infrastructure', guide: img('guide-2'),
     title: t('עיר חיה', 'Living city'),
     tagline: t('עיר עם כלי דם, עצבים וריאות', 'A city with veins, nerves and lungs'),
     today: t('היום בעיר כל מערכת חיה לבד: מים, חשמל, אשפה, תחבורה. כשמשהו מתקלקל, אנשים מתקשרים זה לזה שעות.', 'Today every system in a city lives on its own: water, electricity, rubbish, transport. When something breaks, people phone each other for hours.'),
@@ -168,7 +168,7 @@ export const worlds = [
     ]
   },
   {
-    id: 'robot', area: 'robot', guide: img('guide-3'),
+    id: 'robot', area: 'robot', portal: 'robotics', guide: img('guide-3'),
     title: t('רובוט חי', 'Living robot'),
     tagline: t('רובוט שלומד, מרפא את עצמו וגדל יחד איתך', 'A robot that learns, heals and grows with you'),
     today: t('היום רובוט עושה מה שתכנתו אותו לעשות. אם מפרק נשבר — מישהו צריך לתקן.', 'Today a robot does what it was programmed to do. If a joint breaks, someone has to fix it.'),

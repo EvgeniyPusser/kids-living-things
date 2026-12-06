@@ -72,6 +72,9 @@ function oneWorld(t, lang, w, user) {
     '<h2>' + esc(t('challengesTitle')) + '</h2><ol class="challenges">' + w.challenges.map((c, i) => '<li class="card"><p>' + say(c, lang) + '</p>' +
       invent(t('inventThis'), '&challenge=' + i) + '</li>').join('') + '</ol>' +
     '<div class="actions">' + invent(t('inventOwn')) + '</div>' +
+    '<div class="card" style="margin-block-start:24px"><h3>🔎 ' + esc(t('portalTitle')) + '</h3><p>' + esc(t('portalHint')) + '</p>' +
+      '<div class="actions"><a class="button secondary" href="https://portal.living-things.org/#/catalog?domain=' + w.portal + '" target="_blank" rel="noopener">' +
+      esc(t('portalOpen')) + ' ' + esc(t('portalEnglish')) + '</a></div></div>' +
     '<h2>' + esc(t('otherWorlds')) + '</h2><div class="chips">' + others.map(x => '<a class="chip sun" style="font-size:1rem;padding:6px 14px" href="#/world/' + x.id + '">' + say(x.title, lang) + '</a>').join('') + '</div>';
 }
 

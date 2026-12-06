@@ -53,6 +53,9 @@ function setLanguage(lang) {
   document.documentElement.dir = dir(lang);
 }
 
+// The adults' portal: children only look there, no account needed. It opens in English.
+const portal = 'https://portal.living-things.org/#/catalog';
+
 function header() {
   const user = state.user;
   const links = [['#/world', t('worldNav')]];
@@ -64,6 +67,7 @@ function header() {
   return '<div class="bar"><a class="brand" href="#/"><img src="./assets/icon.svg" alt="">' + esc(t('siteName')) + '</a>' +
     links.map(([href, label]) => '<a class="nav" href="' + href + '">' + esc(label) +
       (href === '#/mine' && state.unread ? '<span class="badge">' + state.unread + '</span>' : '') + '</a>').join('') +
+    '<a class="nav" href="' + portal + '" target="_blank" rel="noopener">' + esc(t('portalNav')) + ' <span class="small">' + esc(t('portalEnglish')) + '</span></a>' +
     '<button class="nav" data-lang lang="' + (state.lang === 'he' ? 'en' : 'he') + '">' + esc(t('switchLanguage')) + '</button>' +
     (user ? '<span class="small" dir="auto">' + esc(user.nickname || user.name) + '</span><button class="nav" data-logout>' + esc(t('signOut')) + '</button>' : '') +
     '</div>';
@@ -71,7 +75,8 @@ function header() {
 
 function footer() {
   return '<div class="bar"><a href="#/rules">' + esc(t('rules')) + '</a><a href="#/verify">' + esc(t('verify')) + '</a>' +
-    '<a href="#/admin">' + esc(t('admin')) + '</a><span>Living Things</span></div>';
+    '<a href="#/admin">' + esc(t('admin')) + '</a>' +
+    '<a href="' + portal + '" target="_blank" rel="noopener">' + esc(t('portalNav')) + ' ' + esc(t('portalEnglish')) + '</a><span>Living Things</span></div>';
 }
 
 let generation = 0;
