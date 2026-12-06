@@ -46,7 +46,10 @@
    (#/forgot, #/new-password, #/account). Дети — без почты, свой токен сессии в браузере (kids-token).
    web/backend.js сам выбирает: localhost:4300 → backend-local.js, иначе → backend-cloud.js.
    Админ = почта из таблицы kids_admins (вставляется руками в SQL Editor, в репозиторий не пишется).
-   Дальше: поддомен kids.living-things.org, метки времени, копии, защита от засыпания.
+   Дальше: метки времени. Копии и защита от засыпания — общие с порталом, сделаны 2026-12-03.
+   2026-12-06 адрес kids.living-things.org: файл CNAME в корне репозитория, DNS-запись kids → evgeniypusser.github.io
+   (Hostinger, через коннектор), адрес https://kids.living-things.org/** добавлен в Redirect URLs Supabase.
+   После пуша: Settings → Pages → «Enforce HTTPS» (Женя), проверить вход учителя и письма с нового адреса.
 
 ## Решения 2026-12-03 (ещё не сделано)
 
